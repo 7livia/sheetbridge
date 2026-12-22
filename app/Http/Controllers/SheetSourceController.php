@@ -17,6 +17,27 @@ class SheetSourceController extends Controller
         ]);
     }
 
+    public function show(SheetSource $source, GoogleSheetsReader $reader)
+    {
+        $source->load([
+            'tabs.tableMappings' => fn ($query) => $query->withCount('columnMappings'),
+        ]);
+
+        // Offer only tabs that exist in the sheet and aren't configured yet
+        try {
+            $availableTabs = array_values(array_diff(
+                $reader->listTabs($source->spreadsheet_id),
+                $source->tabs->pluck('tab_name')->all()
+            ));
+            $sheetError = null;
+        } catch (Throwable) {
+            $availableTabs = [];
+            $sheetError = 'Could not reach this spreadsheet. Check that it still exists and is shared with the service account.';
+        }
+
+        return view('sources.show', compact('source', 'availableTabs', 'sheetError'));
+    }
+
     public function store(Request $request, GoogleSheetsReader $reader)
     {
         $data = $request->validate([
@@ -30,7 +51,6 @@ class SheetSourceController extends Controller
             return back()->withErrors(['spreadsheet' => 'This spreadsheet is already added.'])->withInput();
         }
 
-        // Fail early if the sheet isn't shared, instead of at 2am in the daily sync
         try {
             $reader->listTabs($spreadsheetId);
         } catch (Throwable) {
@@ -41,7 +61,22 @@ class SheetSourceController extends Controller
 
         $source = SheetSource::create(['name' => $data['name'], 'spreadsheet_id' => $spreadsheetId]);
 
-        return redirect()->route('sources.index')->with('success', "Added {$source->name}.");
+        return redirect()->route('sources.show', $source)
+            ->with('success', "Added {$source->name}. Now add the tabs to sync.");
+    }
+
+    public function update(Request $request, SheetSource $source)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $source->update([
+            'name' => $data['name'],
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        return back()->with('success', 'Source updated.');
     }
 
     public function destroy(SheetSource $source)
@@ -52,7 +87,6 @@ class SheetSourceController extends Controller
             ->with('success', "Deleted {$source->name} and its configuration. Imported data was kept.");
     }
 
-    /** Accepts a full Google Sheets URL or a bare ID. */
     private function extractId(string $input): string
     {
         return preg_match('#/spreadsheets/d/([a-zA-Z0-9_-]+)#', $input, $m) ? $m[1] : trim($input);

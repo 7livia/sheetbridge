@@ -3,38 +3,58 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'Dashboard') · Sheets Sync</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>@yield('title', 'Overview') · Sheets Sync</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
-<body class="bg-light">
-    @auth
-        <nav class="navbar navbar-expand bg-white border-bottom mb-4">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" href="{{ route('sources.index') }}">Sheets Sync</a>
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link @if (request()->routeIs('sources.*')) active @endif"
-                           href="{{ route('sources.index') }}">Sources</a>
-                    </li>
-                </ul>
-                <span class="text-muted small me-3">{{ auth()->user()->email }}</span>
+<body>
+@auth
+    @php($googleConnected = \App\Services\GoogleSheetsReader::serviceAccountEmail() !== null)
+
+    <div class="app">
+        <aside class="sidebar">
+            <div class="brand">Sheets<span>Sync</span></div>
+
+            <div class="status-row">
+                <span><span class="dot {{ $googleConnected ? 'dot-green' : 'dot-red' }}"></span>Google API</span>
+                <span><span class="dot dot-green"></span>Daily {{ config('services.google.sync_time') }}</span>
+            </div>
+
+            <nav class="nav">
+                <a href="{{ route('dashboard') }}" class="nav-link @if (request()->routeIs('dashboard')) active @endif">
+                    <i data-lucide="layout-dashboard"></i> Overview
+                </a>
+                <a href="{{ route('sources.index') }}" class="nav-link @if (request()->routeIs('sources.*')) active @endif">
+                    <i data-lucide="sheet"></i> Sources
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="user-email">{{ auth()->user()->email }}</div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="btn btn-sm btn-outline-secondary">Log out</button>
+                    <button class="nav-link as-button"><i data-lucide="log-out"></i> Log out</button>
                 </form>
             </div>
-        </nav>
-    @endauth
+        </aside>
 
-    <main class="container pb-5">
-        @if (session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
-        @endif
-        @if (session('error'))
-            <div class="alert alert-danger" style="white-space: pre-line">{{ session('error') }}</div>
-        @endif
+        <main class="main">
+            @if (session('success'))
+                <div class="alert alert-success">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div class="alert alert-error">{{ session('error') }}</div>
+            @endif
 
-        @yield('content')
-    </main>
+            @yield('content')
+        </main>
+    </div>
+@else
+    @yield('content')
+@endauth
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>lucide.createIcons();</script>
 </body>
 </html>
