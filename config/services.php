@@ -37,6 +37,7 @@ return [
 
     'google' => [
         'credentials_path' => env('GOOGLE_CREDENTIALS_PATH', 'storage/app/google/credentials.json'),
+        'sync_time' => env('SHEETS_SYNC_TIME', '02:00'),
     ],
 
 ];
