@@ -90,4 +90,15 @@ class GoogleSheetsReader
 
         return $this->sheets->spreadsheets_values->get($spreadsheetId, $range)->getValues() ?? [];
     }
+
+    public static function serviceAccountEmail(): ?string
+    {
+        $path = base_path(config('services.google.credentials_path'));
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        return json_decode(file_get_contents($path), true)['client_email'] ?? null;
+    }
 }
