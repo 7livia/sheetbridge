@@ -1,0 +1,12 @@
+[90m= [39m[34;4mIlluminate\Support\Collection[39;24m {#7425
+    [34mall[39m: [
+      {#8684
+        +"[1msheet_tab_id[22m": [35m1[39m,
+        +"[1mrows_count[22m": [35m10[39m,
+      },
+      {#8653
+        +"[1msheet_tab_id[22m": [35m2[39m,
+        +"[1mrows_count[22m": [35m10[39m,
+      },
+    ],
+  }
