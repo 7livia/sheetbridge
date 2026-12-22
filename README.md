@@ -39,6 +39,9 @@ the config changes.
 **Sync log**: every run with status, duration and rows; expand a run for its full log
 ![Sync log](docs/screenshots/sync-log.png)
 
+**Mapping editor**: sheet column → DB column → type, one card per target table
+![Mapping editor](docs/screenshots/mappings.png)
+
 ## Quick start (Ubuntu / WSL)
 
 ```bash
