@@ -100,7 +100,9 @@
             </div>
             <div class="chips" style="margin-bottom: 0">
                 @forelse ($headers as $header)
-                    @php($isMapped = in_array($header, $mappedHeaders, true))
+                    @php
+                        $isMapped = in_array($header, $mappedHeaders, true);
+                    @endphp
                     <span class="chip {{ $isMapped ? '' : 'chip-muted' }}">
                         @if ($isMapped) <i data-lucide="check"></i> @endif {{ $header }}
                     </span>

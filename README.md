@@ -1,58 +1,180 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sheets Sync
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel + MySQL application that imports data from multiple Google Sheets into a database
+every day, driven entirely by configuration. Spreadsheets may have **different column orders,
+different header names and extra columns**. A mapping config decides which sheet column goes
+into which table and column, and the app **creates and alters tables automatically** when
+the config changes.
 
-## About Laravel
+## Requirements coverage
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| # | Requirement | Where |
+|---|---|---|
+| 1 | Files with similar but different structures | Columns are matched **by header name**, not position (`GoogleSheetsReader::readTab`) |
+| 2 | Extract from a list of files, save daily | `SheetSyncService`, `php artisan sheets:sync`, Laravel scheduler + cron |
+| 3 | Configurable files, tabs and columns | DB tables `sheet_sources`, `sheet_tabs`, `table_mappings`, `column_mappings` + UI |
+| 4 | Matching between file and DB table | `table_mappings` / `column_mappings` (sheet column → table.column + type) |
+| 5 | Different names; one file → many tables | Each tab can feed any number of tables, each with its own column map |
+| 6 | New config column → `ALTER TABLE` + data | `SchemaManager::ensure()` runs before every sync and on saving a mapping |
+| 7 | Google API token instructions | [`docs/google-api.md`](docs/google-api.md) |
+| 8 | Repository with setup instructions | This README |
+| 9 | Laravel, MySQL | Laravel 13, MySQL 8 |
+| 10 | Full Ubuntu setup script | [`setup.sh`](setup.sh) |
+| 11 | Management UI | Overview, Sources, Mapping editor, live Preview, Sync log |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Quick start (Ubuntu / WSL)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/<your-user>/sheets-sync.git
+cd sheets-sync
+./setup.sh /path/to/google-key.json
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open <http://127.0.0.1:8000> and log in with **test@example.com / password**.
 
-## Contributing
+`setup.sh` installs PHP, Composer, MySQL and cron, creates the database and a dedicated
+user, writes `.env`, runs migrations, seeds a demo configuration and installs the cron
+entry for the daily sync. It is safe to run more than once.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+No Google key yet? Run `./setup.sh` without arguments, follow
+[`docs/google-api.md`](docs/google-api.md), then copy the key to
+`storage/app/google/credentials.json`.
 
-## Code of Conduct
+### Demo data
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The seeder configures two public demo spreadsheets (link-shared as Viewer, so any service
+account can read them):
 
-## Security Vulnerabilities
+- **Shop A**: tab `Sales` with `date | product_name | price | amount` → table `sales`
+- **Shop B**: tab `Sales` with `amount | date | product | price | region` (different order,
+  a different header name, an extra column) → tables `sales` **and** `regional_sales`;
+  tab `Customers` → table `customers`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Click **Sync all now** on the Overview page, or run `php artisan sheets:sync`.
 
-## License
+## Manual setup
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Requirements: PHP 8.3+ (extensions: pdo_mysql, mbstring, xml, curl, zip, bcmath, intl),
+Composer, MySQL 8.
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+# set DB_* in .env and place the Google key (see docs/google-api.md)
+php artisan migrate --seed
+php artisan serve
+```
+
+Daily sync: add this cron entry (one line drives all scheduled jobs):
+
+```
+* * * * * cd /path/to/sheets-sync && php artisan schedule:run >> /dev/null 2>&1
+```
+
+## Usage
+
+### UI
+
+| Page | What it does |
+|---|---|
+| **Overview** | Sync status, rows per target table, recent runs, rows synced per day |
+| **Sources** | Add a spreadsheet by URL, see last result, sync one or all |
+| **Source → tabs** | Add tabs (dropdown of the sheet's real tabs), header row, pause/resume |
+| **Mappings** | Per tab: target tables and rows of *sheet column → DB column → type*; auto-fill unmapped columns |
+| **Preview** | Spreadsheet-style live view of a tab (refreshes every 10s), highlights mapped columns and changed cells |
+| **Sync log** | Every run with status, duration, rows and full log; filter by status and source |
+
+### CLI
+
+```bash
+php artisan sheets:sync        # all active sources
+php artisan sheets:sync 2      # only source #2
+php artisan schedule:list      # show the next scheduled run
+php artisan schedule:work      # run the scheduler in the foreground (local testing)
+```
+
+### Configuration (`.env`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GOOGLE_CREDENTIALS_PATH` | `storage/app/google/credentials.json` | Service account key, relative to project root |
+| `SHEETS_SYNC_TIME` | `02:00` | Daily sync time (app timezone) |
+| `DEMO_SHEET_A_ID`, `DEMO_SHEET_B_ID` | demo sheets | Used by the seeder only |
+
+## How it works
+
+```
+Google Sheets ──▶ GoogleSheetsReader ──▶ SheetSyncService ──▶ MySQL
+                  rows keyed by          for each tab → table mapping:
+                  normalized header        1. SchemaManager::ensure()  (CREATE / ALTER)
+                                           2. map + cast columns
+                                           3. transaction: delete this tab's rows, insert fresh
+                                           4. log result in sync_runs
+```
+
+### Configuration model
+
+```
+sheet_sources 1──* sheet_tabs 1──* table_mappings 1──* column_mappings
+      │1
+      └──* sync_runs
+```
+
+`table_mappings` is the junction between tabs and target tables: one tab can feed many
+tables and one table can receive from many tabs.
+
+### Target tables
+
+Created on demand with system columns `id`, `sheet_tab_id`, `synced_at`, `created_at`,
+`updated_at`, plus one column per mapping. Mapped columns use the configured type:
+`string`, `text`, `integer`, `decimal(15,2)`, `date`, `datetime`, `boolean`.
+
+## Design decisions
+
+- **Headers, not positions.** Each row becomes an associative array keyed by its header,
+  lowercased and trimmed. Column order and header case don't matter.
+- **Snapshot per tab, inside a transaction.** Each sync deletes the rows previously imported
+  from *that tab* (`sheet_tab_id`) and inserts the fresh ones. Daily runs never duplicate,
+  other tabs feeding the same table are untouched, and readers never see a half-written
+  table. If reading a sheet fails, nothing is deleted.
+- **DDL before the transaction.** MySQL commits implicitly on `CREATE`/`ALTER TABLE`, so
+  schema changes run before the delete+insert transaction opens.
+- **New columns are nullable,** so `ALTER TABLE` works on tables that already hold data.
+- **Dynamic identifiers are validated.** Table and column names come from config and can't
+  be bound as SQL parameters, so they must match `^[a-z][a-z0-9_]{0,63}$`. The app's own
+  tables (`users`, `migrations`, the config tables…) and system columns are blocked as
+  targets. The same checks back both the form validation and the sync engine.
+- **Bad cells don't fail a run.** A value that can't be cast to its column type is stored
+  as `NULL`. A configured column missing from the sheet produces a warning in the run log.
+- **One failing source doesn't stop the others.** Each source gets its own `sync_runs`
+  entry with status, row count and a log.
+
+## Known limitations / future improvements
+
+- Changing the type of an **existing** column in the config does not alter that column
+  (risky on tables with data); it is left as a manual decision.
+- Number parsing assumes `.` as the decimal separator (`1,234.50`).
+- "Sync now" runs inside the web request; very large sheets would benefit from a queued job.
+- The preview polls every 10 seconds; instant updates would need a Google Apps Script webhook.
+
+## Project structure
+
+```
+app/
+  Console/Commands/SyncSheets.php     sheets:sync command
+  Http/Controllers/                   UI controllers
+  Models/                             SheetSource, SheetTab, TableMapping, ColumnMapping, SyncRun
+  Services/
+    GoogleSheetsReader.php            Google API access, rows keyed by header
+    SchemaManager.php                 CREATE / ALTER target tables, identifier validation
+    SheetSyncService.php              orchestration, type casting, transactions, logging
+database/migrations/                  config + log tables
+database/seeders/SyncConfigSeeder.php demo configuration
+resources/views/                      Blade UI
+public/css/app.css                    UI styles (no build step)
+routes/console.php                    daily schedule
+setup.sh                              Ubuntu setup script
+docs/google-api.md                    Google credentials guide
+```

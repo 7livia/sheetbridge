@@ -3,7 +3,9 @@
 @section('title', 'Sync log')
 
 @section('content')
-@php($statusColor = fn ($status) => ['success' => 'green', 'failed' => 'red'][$status] ?? 'amber')
+@php
+    $statusColor = fn ($status) => ['success' => 'green', 'failed' => 'red'][$status] ?? 'amber';
+@endphp
 
 <div class="page-head">
     <div>

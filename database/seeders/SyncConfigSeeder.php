@@ -13,7 +13,7 @@ class SyncConfigSeeder extends Seeder
         // Shop A: Sales tab -> sales table
         $shopA = SheetSource::create([
             'name' => 'Shop A',
-            'spreadsheet_id' => env('DEMO_SHEET_A_ID'),
+            'spreadsheet_id' => config('services.google.demo_sheet_a'),
         ]);
         $salesA = $shopA->tabs()->create(['tab_name' => 'Sales']);
         $this->map($salesA, 'sales', [
@@ -26,7 +26,7 @@ class SyncConfigSeeder extends Seeder
         // Shop B: different column order and names; one tab feeds two tables
         $shopB = SheetSource::create([
             'name' => 'Shop B',
-            'spreadsheet_id' => env('DEMO_SHEET_B_ID'),
+            'spreadsheet_id' => config('services.google.demo_sheet_b'),
         ]);
         $salesB = $shopB->tabs()->create(['tab_name' => 'Sales']);
         $this->map($salesB, 'sales', [

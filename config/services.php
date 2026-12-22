@@ -38,6 +38,8 @@ return [
     'google' => [
         'credentials_path' => env('GOOGLE_CREDENTIALS_PATH', 'storage/app/google/credentials.json'),
         'sync_time' => env('SHEETS_SYNC_TIME', '02:00'),
+        'demo_sheet_a' => env('DEMO_SHEET_A_ID'),  
+        'demo_sheet_b' => env('DEMO_SHEET_B_ID'),
     ],
 
 ];
