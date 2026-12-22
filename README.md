@@ -22,6 +22,23 @@ the config changes.
 | 10 | Full Ubuntu setup script | [`setup.sh`](setup.sh) |
 | 11 | Management UI | Overview, Sources, Mapping editor, live Preview, Sync log |
 
+## Screenshots
+
+**Overview**: sync status, rows per target table, recent runs and rows synced per day
+![Overview](docs/screenshots/overview.png)
+
+**Sources**: add a spreadsheet by URL, see the last result, sync one or all
+![Sources](docs/screenshots/sources.png)
+
+**Source detail**: tabs, the tables each tab feeds, header row and pause/resume
+![Source detail](docs/screenshots/source-detail.png)
+
+**Live preview**: spreadsheet-style view, refreshed every 10s; mapped columns show where they go
+![Preview](docs/screenshots/preview.png)
+
+**Sync log**: every run with status, duration and rows; expand a run for its full log
+![Sync log](docs/screenshots/sync-log.png)
+
 ## Quick start (Ubuntu / WSL)
 
 ```bash
