@@ -25,8 +25,11 @@
                 <a href="{{ route('dashboard') }}" class="nav-link @if (request()->routeIs('dashboard')) active @endif">
                     <i data-lucide="layout-dashboard"></i> Overview
                 </a>
-                <a href="{{ route('sources.index') }}" class="nav-link @if (request()->routeIs('sources.*')) active @endif">
+                <a href="{{ route('sources.index') }}" class="nav-link @if (request()->routeIs('sources.*', 'mappings.*')) active @endif">
                     <i data-lucide="sheet"></i> Sources
+                </a>
+                <a href="{{ route('preview') }}" class="nav-link @if (request()->routeIs('preview')) active @endif">
+                    <i data-lucide="eye"></i> Preview <span class="nav-tag">live</span>
                 </a>
             </nav>
 
@@ -56,5 +59,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script>lucide.createIcons();</script>
+@stack('scripts')
 </body>
 </html>

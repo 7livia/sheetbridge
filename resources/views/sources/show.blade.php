@@ -41,12 +41,19 @@
                             <span class="card-title">{{ $tab->tab_name }}</span>
                             @unless ($tab->is_active) <span class="pill pill-amber">paused</span> @endunless
                         </div>
-                        <form method="POST" action="{{ route('tabs.destroy', $tab) }}"
-                              onsubmit="return confirm('Remove this tab and its mappings? Imported data is kept.')">
-                            @csrf
-                            @method('DELETE')
-                            <button class="btn btn-sm btn-danger" title="Remove tab"><i data-lucide="trash-2"></i></button>
-                        </form>
+                        <div class="actions">
+                            <a href="{{ route('preview', ['source' => $source->id, 'tab' => $tab->tab_name]) }}"
+                               class="btn btn-sm btn-ghost"><i data-lucide="eye"></i> Preview</a>
+                            <a href="{{ route('mappings.edit', $tab) }}" class="btn btn-sm btn-primary">
+                                <i data-lucide="columns-3"></i> Mappings
+                            </a>
+                            <form method="POST" action="{{ route('tabs.destroy', $tab) }}"
+                                  onsubmit="return confirm('Remove this tab and its mappings? Imported data is kept.')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn btn-sm btn-danger" title="Remove tab"><i data-lucide="trash-2"></i></button>
+                            </form>
+                        </div>
                     </div>
 
                     <div class="stat-label" style="margin-bottom: 6px">Feeds tables</div>
@@ -57,7 +64,7 @@
                                 <span class="muted">· {{ $mapping->column_mappings_count }} columns</span>
                             </span>
                         @empty
-                            <span class="muted small">No mappings yet. You'll add them in the mapping editor.</span>
+                            <span class="muted small">No mappings yet. <a class="link" href="{{ route('mappings.edit', $tab) }}">Map its columns →</a></span>
                         @endforelse
                     </div>
 

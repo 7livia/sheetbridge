@@ -101,4 +101,10 @@ class GoogleSheetsReader
 
         return json_decode(file_get_contents($path), true)['client_email'] ?? null;
     }
+
+    public function rawValues(string $spreadsheetId, string $tab): array
+    {
+        return $this->fetch($spreadsheetId, $tab);
+    }
+    
 }
