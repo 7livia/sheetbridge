@@ -81,7 +81,9 @@
     </div>
 
     <div class="card">
-        <div class="card-top"><span class="card-title">Recent runs</span></div>
+        <div class="card-top"><span class="card-title">Recent runs</span>
+        <a href="{{ route('runs.index') }}" class="link small">View all →</a>
+    </div>
         <ul class="run-list">
             @forelse ($recentRuns as $run)
                 <li>

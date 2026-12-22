@@ -8,6 +8,7 @@ use App\Http\Controllers\SyncController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MappingController;
 use App\Http\Controllers\PreviewController;
+use App\Http\Controllers\SyncRunController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
@@ -36,4 +37,6 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/sources/{source}/sync', [SyncController::class, 'source'])->name('sources.sync');
     Route::post('/sync', [SyncController::class, 'all'])->name('sync.all');
+    
+    Route::get('/runs', [SyncRunController::class, 'index'])->name('runs.index');
 });

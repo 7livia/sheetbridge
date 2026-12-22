@@ -31,6 +31,9 @@
                 <a href="{{ route('preview') }}" class="nav-link @if (request()->routeIs('preview')) active @endif">
                     <i data-lucide="eye"></i> Preview <span class="nav-tag">live</span>
                 </a>
+                <a href="{{ route('runs.index') }}" class="nav-link @if (request()->routeIs('runs.*')) active @endif">
+                    <i data-lucide="history"></i> Sync log
+                </a>
             </nav>
 
             <div class="sidebar-foot">
