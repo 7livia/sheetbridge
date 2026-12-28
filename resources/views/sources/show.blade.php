@@ -79,6 +79,10 @@
                         <label class="check">
                             <input type="checkbox" name="is_active" value="1" @checked($tab->is_active)> Include in sync
                         </label>
+                        <input type="hidden" name="allow_empty" value="0">
+                        <label class="check" title="Off: an empty tab is skipped, so it can't wipe rows imported earlier">
+                            <input type="checkbox" name="allow_empty" value="1" @checked($tab->allow_empty)> Allow empty
+                        </label>
                         <button class="btn btn-sm btn-ghost" style="margin-left: auto">Save</button>
                     </form>
                 </div>

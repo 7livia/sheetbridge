@@ -18,7 +18,7 @@ class DashboardController extends Controller
             ->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()]);
 
         // Rows synced per day, last 14 days (days without runs = 0)
-        $perDay = SyncRun::where('status', 'success')
+        $perDay = SyncRun::whereIn('status', ['success', 'warning'])
             ->where('started_at', '>=', now()->subDays(13)->startOfDay())
             ->get(['started_at', 'rows_imported'])
             ->groupBy(fn ($run) => $run->started_at->toDateString())
@@ -40,8 +40,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'activeSources' => SheetSource::where('is_active', true)->count(),
             'totalSources' => SheetSource::count(),
-            'rows24h' => SyncRun::where('status', 'success')->where('started_at', '>=', now()->subDay())->sum('rows_imported'),
-            'lastRun' => SyncRun::with('source')->latest('id')->first(),
+            'rows24h' => SyncRun::whereIn('status', ['success', 'warning'])->where('started_at', '>=', now()->subDay())->sum('rows_imported'),
             'successRate' => $weekTotal ? round($weekOk / $weekTotal * 100) : null,
             'nextRun' => $nextRun,
             'tables' => $tables,

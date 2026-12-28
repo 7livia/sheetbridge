@@ -57,7 +57,7 @@ class GoogleSheetsReader
         $dataRows = array_slice($values, $headerRow);
 
         $rows = [];
-        foreach ($dataRows as $row) {
+        foreach ($dataRows as $offset => $row) {
             if (count(array_filter($row, fn ($cell) => trim((string) $cell) !== '')) === 0) {
                 continue; // skip empty rows
             }
@@ -70,7 +70,7 @@ class GoogleSheetsReader
                 $value = isset($row[$i]) ? trim((string) $row[$i]) : '';
                 $assoc[$header] = $value === '' ? null : $value;
             }
-            $rows[] = $assoc;
+            $rows[$headerRow + $offset + 1] = $assoc;
         }
 
         return $rows;

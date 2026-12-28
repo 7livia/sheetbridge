@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SheetTab extends Model
 {
-    protected $fillable = ['sheet_source_id', 'tab_name', 'header_row', 'is_active'];
+    protected $fillable = ['sheet_source_id', 'tab_name', 'header_row', 'is_active', 'allow_empty'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'header_row' => 'integer'];
+        return ['is_active' => 'boolean', 'allow_empty' => 'boolean', 'header_row' => 'integer'];
     }
 
     public function source(): BelongsTo

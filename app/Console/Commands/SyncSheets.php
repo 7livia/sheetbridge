@@ -32,7 +32,9 @@ class SyncSheets extends Command
 
         foreach ($runs as $run) {
             if ($run->status === 'failed') {
-                $this->error("{$run->source?->name}: {$run->message}");
+                $this->error("{$run->source?->name}:\n{$run->message}");
+            } elseif ($run->status === 'warning') {
+                $this->warn("{$run->source?->name}:\n{$run->message}");
             }
         }
 

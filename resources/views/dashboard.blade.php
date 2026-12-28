@@ -16,11 +16,13 @@
     </form>
 </div>
 
-@if ($lastRun?->status === 'failed')
-    <div class="card alert-strip mb">
+@if (in_array($lastRun?->status, ['failed', 'warning'], true))
+    <div class="card alert-strip {{ $lastRun->status === 'warning' ? 'is-warning' : '' }} mb">
         <div class="stat-label">Needs attention</div>
         <p style="margin: 8px 0 0">
-            <strong>{{ $lastRun->source?->name ?? 'A deleted source' }}</strong> failed to sync {{ $lastRun->started_at->diffForHumans() }}.
+            <strong>{{ $lastRun->source?->name ?? 'A deleted source' }}</strong>
+            {{ $lastRun->status === 'failed' ? 'failed to sync' : 'synced with warnings' }}
+            {{ $lastRun->started_at->diffForHumans() }}.
         </p>
         <pre class="log">{{ \Illuminate\Support\Str::limit($lastRun->message, 500) }}</pre>
         @if ($lastRun->source)
@@ -40,7 +42,7 @@
         <div class="card">
             <div class="card-top"><span class="stat-label">Rows synced</span><span class="pill">24h</span></div>
             <div class="stat-value">{{ number_format($rows24h) }}</div>
-            <div class="stat-sub">across successful runs</div>
+            <div class="stat-sub">across runs that imported data</div>
         </div>
         <div class="card">
             <div class="card-top">
@@ -81,9 +83,10 @@
     </div>
 
     <div class="card">
-        <div class="card-top"><span class="card-title">Recent runs</span>
-        <a href="{{ route('runs.index') }}" class="link small">View all →</a>
-    </div>
+        <div class="card-top">
+            <span class="card-title">Recent runs</span>
+            <a href="{{ route('runs.index') }}" class="link small">View all →</a>
+        </div>
         <ul class="run-list">
             @forelse ($recentRuns as $run)
                 <li>

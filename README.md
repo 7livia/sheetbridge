@@ -158,7 +158,7 @@ Created on demand with system columns `id`, `sheet_tab_id`, `synced_at`, `create
 - **Snapshot per tab, inside a transaction.** Each sync deletes the rows previously imported
   from *that tab* (`sheet_tab_id`) and inserts the fresh ones. Daily runs never duplicate,
   other tabs feeding the same table are untouched, and readers never see a half-written
-  table. If reading a sheet fails, nothing is deleted.
+  table. If an insert fails, the transaction rolls back and the old rows stay.
 - **DDL before the transaction.** MySQL commits implicitly on `CREATE`/`ALTER TABLE`, so
   schema changes run before the delete+insert transaction opens.
 - **New columns are nullable,** so `ALTER TABLE` works on tables that already hold data.
@@ -166,10 +166,17 @@ Created on demand with system columns `id`, `sheet_tab_id`, `synced_at`, `create
   be bound as SQL parameters, so they must match `^[a-z][a-z0-9_]{0,63}$`. The app's own
   tables (`users`, `migrations`, the config tables…) and system columns are blocked as
   targets. The same checks back both the form validation and the sync engine.
-- **Bad cells don't fail a run.** A value that can't be cast to its column type is stored
-  as `NULL`. A configured column missing from the sheet produces a warning in the run log.
-- **One failing source doesn't stop the others.** Each source gets its own `sync_runs`
-  entry with status, row count and a log.
+- **Guards against destructive imports.** A tab that returns no data rows, or whose header
+  row matches none of the mapped columns, is **skipped and its existing rows are kept**.
+  Clearing a table on purpose requires turning on *Allow empty* for that tab.
+- **No silent data loss when casting.** Values that can't be converted to the column type
+  (`"abc"` as integer, `"2.5"` as integer, `"12x"` as decimal, invalid dates) are stored as
+  `NULL` **and reported** in the run log with the column, the count and example sheet rows.
+  Strings over 255 characters are truncated and reported the same way.
+- **Failures are isolated.** Each tab and each tab → table mapping succeeds or fails on its
+  own; one unreadable tab or failing insert doesn't stop the rest. A run ends as **success**
+  (clean), **warning** (data imported, something needs attention) or **failed** (nothing
+  imported).
 
 ## Known limitations / future improvements
 
@@ -178,6 +185,11 @@ Created on demand with system columns `id`, `sheet_tab_id`, `synced_at`, `create
 - Number parsing assumes `.` as the decimal separator (`1,234.50`).
 - "Sync now" runs inside the web request; very large sheets would benefit from a queued job.
 - The preview polls every 10 seconds; instant updates would need a Google Apps Script webhook.
+- The empty-tab guard covers a tab that is *empty*, not one that *shrank*: if half the rows
+  are deleted in the sheet, the sync mirrors that. A configurable "max row drop %" check
+  would be the next safeguard.
+- Date parsing uses Carbon and is lenient (it accepts e.g. "tomorrow"); a per-column date
+  format would make it strict.
 
 ## Project structure
 

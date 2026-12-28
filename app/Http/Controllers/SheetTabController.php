@@ -35,6 +35,7 @@ class SheetTabController extends Controller
         $tab->update([
             'header_row' => $data['header_row'],
             'is_active' => $request->boolean('is_active'),
+            'allow_empty' => $request->boolean('allow_empty'),
         ]);
 
         return back()->with('success', "Updated tab {$tab->tab_name}.");

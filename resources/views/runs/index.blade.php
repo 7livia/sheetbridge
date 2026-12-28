@@ -16,7 +16,7 @@
     <form method="GET" action="{{ route('runs.index') }}" class="toolbar">
         <select name="status" class="input select-inline" onchange="this.form.submit()">
             <option value="">All statuses</option>
-            @foreach (['success', 'failed', 'running'] as $status)
+            @foreach (['success', 'warning', 'failed', 'running'] as $status)
                 <option value="{{ $status }}" @selected(request('status') === $status)>
                     {{ ucfirst($status) }} ({{ $counts[$status] ?? 0 }})
                 </option>
@@ -62,7 +62,7 @@
                     @php
                         $class = match (true) {
                             str_starts_with($line, 'ERROR') => 'log-error',
-                            str_starts_with($line, 'Warning') => 'log-warn',
+                            str_starts_with($line, 'Warning') || str_starts_with($line, 'Skipped') => 'log-warn',
                             str_starts_with($line, 'Created') || str_starts_with($line, 'Added') => 'log-schema',
                             default => '',
                         };
